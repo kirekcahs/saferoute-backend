@@ -1,4 +1,4 @@
-import admin from 'firebase-admin';
+import { messaging } from '../config/firebase.js'; // Import the initialized messaging service
 import axios from 'axios';
 
 export const sendManualAlert = async (req, res) => {
@@ -8,17 +8,19 @@ export const sendManualAlert = async (req, res) => {
     // The message payload for FCM
     const message = {
       notification: {
-        title: title, // e.g., "TESTING ONLY: Flood Drill"
+        title: title, 
         body: body,
       },
-      topic: 'emergency_alerts', // All users subscribe to this topic
+      topic: 'emergency_alerts',
       data: {
-        severityLevel: severity, // e.g., "Critical"
+        severityLevel: severity, 
         timestamp: new Date().toISOString()
       }
     };
 
-    await admin.messaging().send(message);
+    // Use the imported 'messaging' instance directly
+    await messaging.send(message);
+    
     res.status(200).json({ success: true, message: "Manual alert broadcasted." });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -27,11 +29,10 @@ export const sendManualAlert = async (req, res) => {
 
 export const checkWeatherTrigger = async (req, res) => {
     try {
-        // Fetching data from OpenWeather API as mentioned in your study
-        const response = await axios.get(`https://api.openweathermap.org/data/2.5/weather?q=Malabon&appid=${process.env.OPENWEATHER_API_KEY}`);
+        const response = await axios.get(
+            `https://api.openweathermap.org/data/2.5/weather?q=Malabon&appid=${process.env.OPENWEATHER_API_KEY}`
+        );
         
-        // Note: Real water level data usually comes from a physical sensor or LGU API.
-        // For your simulation, we look for 'Rain' conditions or specific weather codes.
         const weatherCondition = response.data.weather[0].main;
 
         if (weatherCondition === 'Rain' || weatherCondition === 'Thunderstorm') {
@@ -42,10 +43,22 @@ export const checkWeatherTrigger = async (req, res) => {
                 },
                 topic: 'emergency_alerts'
             };
-            await admin.messaging().send(autoMessage);
+            await messaging.send(autoMessage);
         }
-        res.status(200).json({ success: true, condition: weatherCondition });
+
+        // CRITICAL FIX: The Scheduler calls this function without 'res'.
+        // We only try to send a JSON response if a real user (Admin) triggered this manually.
+        if (res) {
+            res.status(200).json({ success: true, condition: weatherCondition });
+        } else {
+            console.log(`Automated Check Complete: Condition is ${weatherCondition}`);
+        }
+
     } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
+        if (res) {
+            res.status(500).json({ success: false, error: error.message });
+        } else {
+            console.error("Automated Weather Check Failed:", error.message);
+        }
     }
 };

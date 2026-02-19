@@ -1,12 +1,12 @@
-import admin from 'firebase-admin';
-const db = admin.database();
+import { db } from '../config/firebase.js'; // Use the initialized DB instance
+import admin from 'firebase-admin'; // Kept ONLY for ServerValue.TIMESTAMP
 
-// Export as named constant for ES6 compatibility
+// Export as named constant
 export const triggerSOS = async (req, res) => {
   try {
     const { uid, latitude, longitude, personCount, condition } = req.body;
 
-    // 1. Create a unique entry in the 'sos_alerts' node
+    // 1. Create a unique entry in the 'sos_alerts' node using the safe 'db' instance
     const newAlertRef = db.ref('sos_alerts').push();
 
     // 2. Set the data packet with real-time metadata
@@ -35,6 +35,7 @@ export const updateAlertStatus = async (req, res) => {
     const { alertId } = req.params;
     const { status } = req.body; 
 
+    // Using the safe 'db' instance
     await db.ref(`sos_alerts/${alertId}`).update({
       status: status,
       updatedAt: admin.database.ServerValue.TIMESTAMP

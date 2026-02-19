@@ -3,7 +3,6 @@ import express from 'express';
 import admin from 'firebase-admin';
 import cors from 'cors';
 import 'dotenv/config';
-import { createRequire } from 'module';
 
 // Import the scheduler (ensure scheduler.js is also converted to ES6)
 import './utils/scheduler.js';
@@ -20,15 +19,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// 2. FIREBASE INITIALIZATION
-// ES6 doesn't support importing JSON directly easily, so we use createRequire
-const require = createRequire(import.meta.url);
-const serviceAccount = require("./config/serviceAccountKey.json");
 
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
-  databaseURL: process.env.FIREBASE_DB_URL
-});
 
 // 3. API ROUTES
 app.use('/api/users', userRoutes);

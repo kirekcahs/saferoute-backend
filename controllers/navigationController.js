@@ -1,7 +1,6 @@
-import admin from 'firebase-admin';
-const db = admin.database();
+import { db } from '../config/firebase.js'; // Use the initialized DB instance
 
-// Named export for the Haversine formula - useful for unit testing!
+// Named export for the Haversine formula
 export const calculateDistance = (lat1, lon1, lat2, lon2) => {
     const R = 6371; // Earth's radius in kilometers
     const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -17,7 +16,7 @@ export const getNearestCenters = async (req, res) => {
     try {
         const { latitude, longitude } = req.query;
 
-        // 1. Fetch all Evacuation Centers from Firebase
+        // 1. Fetch all Evacuation Centers using the imported 'db'
         const centersSnapshot = await db.ref('evacuation_centers').once('value');
         const centers = centersSnapshot.val();
 

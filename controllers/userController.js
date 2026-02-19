@@ -1,12 +1,11 @@
-import admin from 'firebase-admin';
-const db = admin.database();
+import { db } from '../config/firebase.js'; // Use the safe, initialized DB
+import admin from 'firebase-admin'; // Kept ONLY for ServerValue.TIMESTAMP
 
-// Export as a named constant for ES6 Module support
 export const registerUser = async (req, res) => {
   try {
-    // Capturing the identity and medical needs per your ERD
     const { uid, name, age, phone, healthStatus, isPWD } = req.body;
 
+    // Using the safe 'db' instance
     await db.ref(`users/${uid}`).set({
       name,
       age,
@@ -29,7 +28,7 @@ export const updateLocation = async (req, res) => {
   try {
     const { uid, latitude, longitude } = req.body;
 
-    // Background GPS Latching logic for continuous monitoring
+    // Background GPS Latching logic
     await db.ref(`users/${uid}/location`).update({
       latitude,
       longitude,
@@ -38,7 +37,6 @@ export const updateLocation = async (req, res) => {
 
     res.status(200).json({ success: true });
   } catch (error) {
-    // 500 status but handled silently by the mobile background service
     res.status(500).json({ success: false, error: error.message });
   }
 };
